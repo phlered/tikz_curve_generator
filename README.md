@@ -6,6 +6,9 @@ Outil Python pour générer des courbes TikZ/LaTeX qui satisfont des contraintes
 
 ### Interface Web (Recommandé)
 
+**En ligne** : https://phlered.github.io/tikz_curve_generator
+
+**Localement** :
 ```bash
 gencourbe           # Lance l'interface web
 # ou : open web/index.html
