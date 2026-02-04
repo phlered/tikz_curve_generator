@@ -1,0 +1,1027 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Générateur de Courbes TikZ</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+        
+        header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        .subtitle {
+            opacity: 0.9;
+            font-size: 1.1em;
+        }
+        
+        .content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0;
+        }
+        
+        .panel {
+            padding: 30px;
+        }
+        
+        .left-panel {
+            border-right: 1px solid #e0e0e0;
+        }
+        
+        .section {
+            margin-bottom: 30px;
+        }
+        
+        h2 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 5px;
+        }
+        
+        .constraint-list {
+            background: #f5f5f5;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 15px;
+            min-height: 100px;
+        }
+        
+        .constraint-item {
+            background: white;
+            padding: 10px 15px;
+            margin: 5px 0;
+            border-radius: 5px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .constraint-item code {
+            font-family: 'Courier New', monospace;
+            font-weight: bold;
+            color: #667eea;
+        }
+        
+        .btn-delete {
+            background: #ff4444;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.9em;
+        }
+        
+        .btn-delete:hover {
+            background: #cc0000;
+        }
+        
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        
+        input[type="number"] {
+            flex: 1;
+            padding: 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 5px;
+            font-size: 1em;
+        }
+        
+        input[type="number"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: bold;
+            transition: background 0.3s;
+        }
+        
+        .btn:hover {
+            background: #5568d3;
+        }
+        
+        .btn-generate {
+            background: #28a745;
+            width: 100%;
+            padding: 15px;
+            font-size: 1.2em;
+            margin-top: 20px;
+        }
+        
+        .btn-generate:hover {
+            background: #218838;
+        }
+        
+        #canvas-container {
+            background: #fafafa;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            height: 400px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 15px;
+        }
+        
+        canvas {
+            border: 1px solid #ccc;
+        }
+        
+        #output {
+            background: #2d2d2d;
+            color: #f8f8f2;
+            padding: 15px;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+            max-height: 300px;
+            overflow-y: auto;
+            white-space: pre;
+        }
+        
+        .empty-state {
+            color: #999;
+            text-align: center;
+            padding: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #333;
+        }
+        
+        .checkbox-label {
+            display: inline-flex;
+            align-items: center;
+            margin-left: 10px;
+            font-weight: normal;
+        }
+        
+        .checkbox-label input[type="checkbox"] {
+            margin-right: 5px;
+        }
+        
+        .item-controls {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        
+        .settings-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+        
+        .settings-item {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .settings-item label {
+            font-size: 0.9em;
+            margin-bottom: 3px;
+        }
+        
+        .settings-item input {
+            padding: 8px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎨 Générateur de Courbes TikZ</h1>
+            <p class="subtitle">Créez des courbes avec contraintes pour vos documents LaTeX</p>
+        </header>
+        
+        <div class="content">
+            <div class="panel left-panel">
+                <div class="section">
+                    <h2>📍 Points (f(x) = y)</h2>
+                    <div class="constraint-list" id="points-list">
+                        <div class="empty-state">Aucun point ajouté</div>
+                    </div>
+                    <div class="input-group">
+                        <input type="number" id="point-x" placeholder="x" step="0.1">
+                        <input type="number" id="point-y" placeholder="y" step="0.1">
+                        <button class="btn" onclick="addPoint()">Ajouter</button>
+                    </div>
+                </div>
+                
+                <div class="section">
+                    <h2>📐 Dérivées (f'(x) = pente)</h2>
+                    <div class="constraint-list" id="derivatives-list">
+                        <div class="empty-state">Aucune dérivée ajoutée</div>
+                    </div>
+                    <div class="input-group">
+                        <input type="number" id="deriv-x" placeholder="x" step="0.1">
+                        <input type="number" id="deriv-slope" placeholder="pente" step="0.1">
+                        <button class="btn" onclick="addDerivative()">Ajouter</button>
+                    </div>
+                </div>
+                
+                <div class="section">
+                    <h2>⭕ Intersections (f(x) = 0)</h2>
+                    <div class="constraint-list" id="intercepts-list">
+                        <div class="empty-state">Aucune intersection ajoutée</div>
+                    </div>
+                    <div class="input-group">
+                        <input type="number" id="intercept-x" placeholder="x" step="0.1">
+                        <button class="btn" onclick="addIntercept()">Ajouter</button>
+                    </div>
+                </div>
+                
+                <div class="section">
+                    <h2>⚙️ Paramètres du Graphique</h2>
+                    <div class="settings-grid">
+                        <div class="settings-item">
+                            <label>xmin (auto si vide)</label>
+                            <input type="number" id="xmin" placeholder="auto" step="0.5">
+                        </div>
+                        <div class="settings-item">
+                            <label>xmax (auto si vide)</label>
+                            <input type="number" id="xmax" placeholder="auto" step="0.5">
+                        </div>
+                        <div class="settings-item">
+                            <label>ymin (auto si vide)</label>
+                            <input type="number" id="ymin" placeholder="auto" step="0.5">
+                        </div>
+                        <div class="settings-item">
+                            <label>ymax (auto si vide)</label>
+                            <input type="number" id="ymax" placeholder="auto" step="0.5">
+                        </div>
+                        <div class="settings-item">
+                            <label>Pas grille X</label>
+                            <input type="number" id="grid-step-x" placeholder="1" value="1" step="0.1" min="0.1">
+                        </div>
+                        <div class="settings-item">
+                            <label>Pas grille Y</label>
+                            <input type="number" id="grid-step-y" placeholder="1" value="1" step="0.1" min="0.1">
+                        </div>
+                    </div>
+                    <div class="checkbox-label">
+                        <input type="checkbox" id="include-preamble">
+                        <span>Inclure le préambule LaTeX</span>
+                    </div>
+                </div>
+                
+                <button class="btn btn-generate" onclick="generateCurve()">✨ Générer le code Tikz de la courbe</button>
+            </div>
+            
+            <div class="panel">
+                <div class="section">
+                    <h2>👁️ Aperçu</h2>
+                    <div id="canvas-container">
+                        <canvas id="canvas" width="400" height="350"></canvas>
+                    </div>
+                </div>
+                
+                <div class="section">
+                    <h2>📄 Code TikZ généré</h2>
+                    <div id="output">Ajoutez des contraintes et cliquez sur "Générer le code Tikz de la courbe"</div>
+                    <button class="btn" style="margin-top: 10px;" onclick="copyToClipboard()">📋 Copier</button>
+                    <button class="btn" style="margin-top: 10px; margin-left: 10px;" onclick="downloadJSON()">💾 Télécharger JSON</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        let points = [];
+        let derivatives = [];
+        let intercepts = [];
+        
+        function addPoint() {
+            const x = parseFloat(document.getElementById('point-x').value);
+            const y = parseFloat(document.getElementById('point-y').value);
+            
+            if (isNaN(x) || isNaN(y)) {
+                alert('Veuillez entrer des valeurs valides');
+                return;
+            }
+            
+            points.push({x, y, visible: false});  // Par défaut non visible
+            updatePointsList();
+            document.getElementById('point-x').value = '';
+            document.getElementById('point-y').value = '';
+            drawPreview();
+        }
+        
+        function addDerivative() {
+            const x = parseFloat(document.getElementById('deriv-x').value);
+            const slope = parseFloat(document.getElementById('deriv-slope').value);
+            
+            if (isNaN(x) || isNaN(slope)) {
+                alert('Veuillez entrer des valeurs valides');
+                return;
+            }
+            
+            derivatives.push({x, slope, visible: true});  // Par défaut visible
+            updateDerivativesList();
+            document.getElementById('deriv-x').value = '';
+            document.getElementById('deriv-slope').value = '';
+            drawPreview();
+        }
+        
+        function addIntercept() {
+            const x = parseFloat(document.getElementById('intercept-x').value);
+            
+            if (isNaN(x)) {
+                alert('Veuillez entrer une valeur valide');
+                return;
+            }
+            
+            intercepts.push(x);
+            updateInterceptsList();
+            document.getElementById('intercept-x').value = '';
+            drawPreview();
+        }
+        
+        function togglePointVisibility(i) {
+            points[i].visible = !points[i].visible;
+            updatePointsList();
+            drawPreview();
+        }
+        
+        function toggleDerivativeVisibility(i) {
+            derivatives[i].visible = !derivatives[i].visible;
+            updateDerivativesList();
+            drawPreview();
+        }
+        
+        function updatePointsList() {
+            const list = document.getElementById('points-list');
+            if (points.length === 0) {
+                list.innerHTML = '<div class="empty-state">Aucun point ajouté</div>';
+                return;
+            }
+            
+            list.innerHTML = points.map((p, i) => `
+                <div class="constraint-item">
+                    <code>f(${p.x}) = ${p.y}</code>
+                    <div class="item-controls">
+                        <label class="checkbox-label">
+                            <input type="checkbox" ${p.visible ? 'checked' : ''} onchange="togglePointVisibility(${i})">
+                            Afficher
+                        </label>
+                        <button class="btn-delete" onclick="removePoint(${i})">✕</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        function updateDerivativesList() {
+            const list = document.getElementById('derivatives-list');
+            if (derivatives.length === 0) {
+                list.innerHTML = '<div class="empty-state">Aucune dérivée ajoutée</div>';
+                return;
+            }
+            
+            list.innerHTML = derivatives.map((d, i) => `
+                <div class="constraint-item">
+                    <code>f'(${d.x}) = ${d.slope}</code>
+                    <div class="item-controls">
+                        <label class="checkbox-label">
+                            <input type="checkbox" ${d.visible ? 'checked' : ''} onchange="toggleDerivativeVisibility(${i})">
+                            Afficher
+                        </label>
+                        <button class="btn-delete" onclick="removeDerivative(${i})">✕</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        function updateInterceptsList() {
+            const list = document.getElementById('intercepts-list');
+            if (intercepts.length === 0) {
+                list.innerHTML = '<div class="empty-state">Aucune intersection ajoutée</div>';
+                return;
+            }
+            
+            list.innerHTML = intercepts.map((x, i) => `
+                <div class="constraint-item">
+                    <code>f(${x}) = 0</code>
+                    <button class="btn-delete" onclick="removeIntercept(${i})">✕</button>
+                </div>
+            `).join('');
+        }
+        
+        function removePoint(i) {
+            points.splice(i, 1);
+            updatePointsList();
+            drawPreview();
+        }
+        
+        function removeDerivative(i) {
+            derivatives.splice(i, 1);
+            updateDerivativesList();
+            drawPreview();
+        }
+        
+        function removeIntercept(i) {
+            intercepts.splice(i, 1);
+            updateInterceptsList();
+            drawPreview();
+        }
+        
+        function getSlopeAt(x) {
+            // Récupère la pente à un point x si elle existe
+            for (let deriv of derivatives) {
+                if (Math.abs(deriv.x - x) < 0.001) {
+                    return deriv.slope;
+                }
+            }
+            return null;
+        }
+        
+        function generateBezierSegments(sortedPoints) {
+            // Génère les segments de Bézier entre les points
+            const segments = [];
+            
+            for (let i = 0; i < sortedPoints.length - 1; i++) {
+                const p0 = sortedPoints[i];
+                const p3 = sortedPoints[i + 1];
+                const dx = p3.x - p0.x;
+                
+                // Récupérer les pentes
+                let slope0 = getSlopeAt(p0.x);
+                let slope1 = getSlopeAt(p3.x);
+                
+                // Si pas de pente définie, utiliser la pente moyenne
+                if (slope0 === null) {
+                    slope0 = dx !== 0 ? (p3.y - p0.y) / dx : 0;
+                }
+                if (slope1 === null) {
+                    slope1 = dx !== 0 ? (p3.y - p0.y) / dx : 0;
+                }
+                
+                // Points de contrôle
+                const controlDistance = dx / 3;
+                const p1 = {
+                    x: p0.x + controlDistance,
+                    y: p0.y + slope0 * controlDistance
+                };
+                const p2 = {
+                    x: p3.x - controlDistance,
+                    y: p3.y - slope1 * controlDistance
+                };
+                
+                segments.push({p0, p1, p2, p3});
+            }
+            
+            return segments;
+        }
+        
+        function drawPreview() {
+            const canvas = document.getElementById('canvas');
+            const ctx = canvas.getContext('2d');
+            const w = canvas.width;
+            const h = canvas.height;
+            
+            // Clear
+            ctx.clearRect(0, 0, w, h);
+            ctx.fillStyle = '#fafafa';
+            ctx.fillRect(0, 0, w, h);
+            
+            // Combiner tous les points
+            const allPoints = [...points, ...intercepts.map(x => ({x, y: 0}))];
+            if (allPoints.length === 0) return;
+            
+            // Calculer les limites (ou utiliser les valeurs spécifiées)
+            const xs = allPoints.map(p => p.x);
+            const ys = allPoints.map(p => p.y);
+            let xmin = document.getElementById('xmin').value ? parseFloat(document.getElementById('xmin').value) : Math.min(...xs) - 1;
+            let xmax = document.getElementById('xmax').value ? parseFloat(document.getElementById('xmax').value) : Math.max(...xs) + 1;
+            let ymin = document.getElementById('ymin').value ? parseFloat(document.getElementById('ymin').value) : Math.min(...ys) - 1;
+            let ymax = document.getElementById('ymax').value ? parseFloat(document.getElementById('ymax').value) : Math.max(...ys) + 1;
+            
+            // Fonction de transformation de coordonnées
+            const toCanvasX = (x) => w * (x - xmin) / (xmax - xmin);
+            const toCanvasY = (y) => h * (1 - (y - ymin) / (ymax - ymin));
+            const toDataX = (canvasX) => xmin + canvasX * (xmax - xmin) / w;
+            const toDataY = (canvasY) => ymax - canvasY * (ymax - ymin) / h;
+            
+            // Axes
+            ctx.strokeStyle = '#333';
+            ctx.lineWidth = 2;
+            const ox = toCanvasX(0);
+            const oy = toCanvasY(0);
+            
+            ctx.beginPath();
+            ctx.moveTo(0, oy);
+            ctx.lineTo(w, oy);
+            ctx.stroke();
+            
+            ctx.beginPath();
+            ctx.moveTo(ox, 0);
+            ctx.lineTo(ox, h);
+            ctx.stroke();
+            
+            // Grille et graduations
+            ctx.strokeStyle = '#ddd';
+            ctx.lineWidth = 1;
+            ctx.font = '11px Arial';
+            ctx.fillStyle = '#666';
+            
+            const gridStepX = parseFloat(document.getElementById('grid-step-x').value) || 1;
+            const gridStepY = parseFloat(document.getElementById('grid-step-y').value) || 1;
+            
+            // Lignes verticales et graduations X
+            for (let i = Math.ceil(xmin / gridStepX) * gridStepX; i <= Math.floor(xmax / gridStepX) * gridStepX; i += gridStepX) {
+                const x = toCanvasX(i);
+                ctx.strokeStyle = '#ddd';
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, h);
+                ctx.stroke();
+                
+                // Afficher la valeur (toujours, même pour 0 et valeurs négatives)
+                if (Math.abs(i) > 0.001 || i === 0) {
+                    // Positionner le texte intelligemment
+                    const textY = oy > h - 20 ? h - 5 : (oy < 20 ? 15 : oy + 15);
+                    ctx.fillText(i.toFixed(1), x + 2, textY);
+                }
+            }
+            
+            // Lignes horizontales et graduations Y
+            for (let i = Math.ceil(ymin / gridStepY) * gridStepY; i <= Math.floor(ymax / gridStepY) * gridStepY; i += gridStepY) {
+                const y = toCanvasY(i);
+                ctx.strokeStyle = '#ddd';
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(w, y);
+                ctx.stroke();
+                
+                // Afficher la valeur (toujours, même pour 0 et valeurs négatives)
+                if (Math.abs(i) > 0.001 || i === 0) {
+                    // Positionner le texte intelligemment
+                    const textX = ox < 35 ? 5 : (ox > w - 35 ? w - 30 : ox + 5);
+                    ctx.fillText(i.toFixed(1), textX, y - 2);
+                }
+            }
+            
+            // Dessiner les courbes de Bézier si au moins 2 points
+            if (allPoints.length >= 2) {
+                const sortedPoints = allPoints.sort((a, b) => a.x - b.x);
+                const segments = generateBezierSegments(sortedPoints);
+                
+                ctx.strokeStyle = '#000000';  // Noir pour la courbe
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                
+                // Prolongement au début avec courbe de Bézier
+                const firstSeg = segments[0];
+                const dx_start = firstSeg.p0.x - xmin;
+                
+                if (dx_start > 0 && segments.length > 0) {
+                    // Tangente au point p0 (dérivée de Bézier en t=0)
+                    const tangent_x = 3 * (firstSeg.p1.x - firstSeg.p0.x);
+                    const tangent_y = 3 * (firstSeg.p1.y - firstSeg.p0.y);
+                    
+                    // Dérivée seconde (courbure)
+                    const d2_x = 6 * (firstSeg.p0.x - 2*firstSeg.p1.x + firstSeg.p2.x);
+                    const d2_y = 6 * (firstSeg.p0.y - 2*firstSeg.p1.y + firstSeg.p2.y);
+                    
+                    // Extrapolation parabolique
+                    const yStart = firstSeg.p0.y - tangent_y / tangent_x * dx_start + 
+                                   0.25 * d2_y / (tangent_x * tangent_x) * dx_start * dx_start;
+                    
+                    const ctrl2_x = firstSeg.p0.x - tangent_x / 3;
+                    const ctrl2_y = firstSeg.p0.y - tangent_y / 3;
+                    const ctrl1_x = xmin + (ctrl2_x - xmin) * 0.66;
+                    const ctrl1_y = yStart + (ctrl2_y - yStart) * 0.66;
+                    
+                    ctx.moveTo(toCanvasX(xmin), toCanvasY(yStart));
+                    ctx.bezierCurveTo(
+                        toCanvasX(ctrl1_x), toCanvasY(ctrl1_y),
+                        toCanvasX(ctrl2_x), toCanvasY(ctrl2_y),
+                        toCanvasX(firstSeg.p0.x), toCanvasY(firstSeg.p0.y)
+                    );
+                } else {
+                    ctx.moveTo(toCanvasX(firstSeg.p0.x), toCanvasY(firstSeg.p0.y));
+                }
+                
+                // Dessiner tous les segments
+                segments.forEach(seg => {
+                    ctx.bezierCurveTo(
+                        toCanvasX(seg.p1.x), toCanvasY(seg.p1.y),
+                        toCanvasX(seg.p2.x), toCanvasY(seg.p2.y),
+                        toCanvasX(seg.p3.x), toCanvasY(seg.p3.y)
+                    );
+                });
+                
+                // Prolongement à la fin avec courbe de Bézier
+                const lastSeg = segments[segments.length - 1];
+                const dx_end = xmax - lastSeg.p3.x;
+                
+                if (dx_end > 0 && segments.length > 0) {
+                    // Tangente au point p3 (dérivée en t=1)
+                    const tangent_x = 3 * (lastSeg.p3.x - lastSeg.p2.x);
+                    const tangent_y = 3 * (lastSeg.p3.y - lastSeg.p2.y);
+                    
+                    // Dérivée seconde
+                    const d2_x = 6 * (lastSeg.p3.x - 2*lastSeg.p2.x + lastSeg.p1.x);
+                    const d2_y = 6 * (lastSeg.p3.y - 2*lastSeg.p2.y + lastSeg.p1.y);
+                    
+                    // Extrapolation parabolique
+                    const yEnd = lastSeg.p3.y + tangent_y / tangent_x * dx_end + 
+                                 0.25 * d2_y / (tangent_x * tangent_x) * dx_end * dx_end;
+                    
+                    const ctrl1_x = lastSeg.p3.x + tangent_x / 3;
+                    const ctrl1_y = lastSeg.p3.y + tangent_y / 3;
+                    const ctrl2_x = xmax - (xmax - ctrl1_x) * 0.66;
+                    const ctrl2_y = yEnd - (yEnd - ctrl1_y) * 0.66;
+                    
+                    ctx.bezierCurveTo(
+                        toCanvasX(ctrl1_x), toCanvasY(ctrl1_y),
+                        toCanvasX(ctrl2_x), toCanvasY(ctrl2_y),
+                        toCanvasX(xmax), toCanvasY(yEnd)
+                    );
+                }
+                
+                ctx.stroke();
+                
+                // Dessiner les tangentes visibles
+                derivatives.forEach((deriv, idx) => {
+                    if (!deriv.visible) return;
+                    
+                    // Trouver le point correspondant
+                    const point = allPoints.find(p => Math.abs(p.x - deriv.x) < 0.001);
+                    if (point) {
+                        // Prolonger jusqu'aux bords
+                        let x1, y1, x2, y2;
+                        
+                        if (Math.abs(deriv.slope) < 0.001) {  // Tangente horizontale
+                            x1 = xmin;
+                            y1 = point.y;
+                            x2 = xmax;
+                            y2 = point.y;
+                        } else {
+                            // Calculer les intersections avec les bords
+                            const intersections = [];
+                            
+                            // Bord gauche
+                            const yLeft = point.y + deriv.slope * (xmin - deriv.x);
+                            if (ymin <= yLeft && yLeft <= ymax) {
+                                intersections.push({x: xmin, y: yLeft});
+                            }
+                            
+                            // Bord droit
+                            const yRight = point.y + deriv.slope * (xmax - deriv.x);
+                            if (ymin <= yRight && yRight <= ymax) {
+                                intersections.push({x: xmax, y: yRight});
+                            }
+                            
+                            // Bord bas
+                            const xBottom = deriv.x + (ymin - point.y) / deriv.slope;
+                            if (xmin <= xBottom && xBottom <= xmax) {
+                                intersections.push({x: xBottom, y: ymin});
+                            }
+                            
+                            // Bord haut
+                            const xTop = deriv.x + (ymax - point.y) / deriv.slope;
+                            if (xmin <= xTop && xTop <= xmax) {
+                                intersections.push({x: xTop, y: ymax});
+                            }
+                            
+                            if (intersections.length >= 2) {
+                                x1 = intersections[0].x;
+                                y1 = intersections[0].y;
+                                x2 = intersections[intersections.length - 1].x;
+                                y2 = intersections[intersections.length - 1].y;
+                            } else {
+                                // Fallback
+                                const tangLength = Math.max(xmax - xmin, ymax - ymin);
+                                x1 = deriv.x - tangLength / 2;
+                                y1 = point.y - deriv.slope * tangLength / 2;
+                                x2 = deriv.x + tangLength / 2;
+                                y2 = point.y + deriv.slope * tangLength / 2;
+                            }
+                        }
+                        
+                        ctx.strokeStyle = '#ff0000';  // Rouge pour les tangentes
+                        ctx.lineWidth = 2;
+                        ctx.setLineDash([5, 5]);
+                        ctx.beginPath();
+                        ctx.moveTo(toCanvasX(x1), toCanvasY(y1));
+                        ctx.lineTo(toCanvasX(x2), toCanvasY(y2));
+                        ctx.stroke();
+                        ctx.setLineDash([]);
+                    }
+                });
+            }
+            
+            // Dessiner les points visibles
+            points.forEach((p, idx) => {
+                if (!p.visible) return;
+                
+                const x = toCanvasX(p.x);
+                const y = toCanvasY(p.y);
+                
+                ctx.fillStyle = '#e74c3c';
+                ctx.beginPath();
+                ctx.arc(x, y, 5, 0, 2 * Math.PI);
+                ctx.fill();
+                
+                // Bordure blanche
+                ctx.strokeStyle = 'white';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            });
+            
+            // Dessiner les intersections
+            intercepts.forEach(xVal => {
+                const x = toCanvasX(xVal);
+                const y = toCanvasY(0);
+                
+                ctx.fillStyle = '#e74c3c';
+                ctx.beginPath();
+                ctx.arc(x, y, 5, 0, 2 * Math.PI);
+                ctx.fill();
+                
+                ctx.strokeStyle = 'white';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            });
+        }
+        
+        function generateCurve() {
+            const allPoints = [...points, ...intercepts.map(x => ({x, y: 0}))];
+            if (allPoints.length < 2) {
+                alert('Au moins 2 points sont nécessaires');
+                return;
+            }
+            
+            // Trier les points
+            allPoints.sort((a, b) => a.x - b.x);
+            
+            // Générer les segments de Bézier
+            const segments = generateBezierSegments(allPoints);
+            
+            // Récupérer les limites
+            const xs = allPoints.map(p => p.x);
+            const ys = allPoints.map(p => p.y);
+            const xminVal = document.getElementById('xmin').value ? parseFloat(document.getElementById('xmin').value) : Math.min(...xs) - 1;
+            const xmaxVal = document.getElementById('xmax').value ? parseFloat(document.getElementById('xmax').value) : Math.max(...xs) + 1;
+            const yminVal = document.getElementById('ymin').value ? parseFloat(document.getElementById('ymin').value) : Math.min(...ys) - 1;
+            const ymaxVal = document.getElementById('ymax').value ? parseFloat(document.getElementById('ymax').value) : Math.max(...ys) + 1;
+            const gridStepX = parseFloat(document.getElementById('grid-step-x').value) || 1;
+            const gridStepY = parseFloat(document.getElementById('grid-step-y').value) || 1;
+            const includePreamble = document.getElementById('include-preamble').checked;
+            
+            // Générer le code TikZ
+            let tikz = '';
+            
+            if (includePreamble) {
+                tikz += `\\documentclass{standalone}
+\\usepackage{pgfplots}
+\\pgfplotsset{compat=1.18}
+
+\\begin{document}
+`;
+            }
+            
+            tikz += `\\begin{tikzpicture}
+  \\begin{axis}[
+    xmin=${xminVal.toFixed(1)}, xmax=${xmaxVal.toFixed(1)},
+    ymin=${yminVal.toFixed(1)}, ymax=${ymaxVal.toFixed(1)},
+    axis lines=middle,
+    xlabel=$x$,
+    ylabel=$y$,
+    grid=both,
+    xmajorgrids=true,
+    ymajorgrids=true,
+    xtick distance=${gridStepX},
+    ytick distance=${gridStepY},
+    width=12cm,
+    height=8cm,
+  ]
+    \\draw[black, very thick, smooth]
+`;
+            
+            // Prolonger la courbe avec courbe de Bézier
+            const firstSeg = segments[0];
+            const dx_start = firstSeg.p0.x - xminVal;
+            
+            if (dx_start > 0 && segments.length > 0) {
+                // Tangente et courbure au point p0
+                const tangent_x = 3 * (firstSeg.p1.x - firstSeg.p0.x);
+                const tangent_y = 3 * (firstSeg.p1.y - firstSeg.p0.y);
+                const d2_x = 6 * (firstSeg.p0.x - 2*firstSeg.p1.x + firstSeg.p2.x);
+                const d2_y = 6 * (firstSeg.p0.y - 2*firstSeg.p1.y + firstSeg.p2.y);
+                
+                // Extrapolation parabolique
+                const yStart = firstSeg.p0.y - tangent_y / tangent_x * dx_start + 
+                               0.25 * d2_y / (tangent_x * tangent_x) * dx_start * dx_start;
+                
+                const ctrl2_x = firstSeg.p0.x - tangent_x / 3;
+                const ctrl2_y = firstSeg.p0.y - tangent_y / 3;
+                const ctrl1_x = xminVal + (ctrl2_x - xminVal) * 0.66;
+                const ctrl1_y = yStart + (ctrl2_y - yStart) * 0.66;
+                
+                tikz += `      (${xminVal.toFixed(3)}, ${yStart.toFixed(3)})\n`;
+                tikz += `      .. controls (${ctrl1_x.toFixed(3)}, ${ctrl1_y.toFixed(3)}) and (${ctrl2_x.toFixed(3)}, ${ctrl2_y.toFixed(3)}) ..\n`;
+                tikz += `      (${firstSeg.p0.x.toFixed(3)}, ${firstSeg.p0.y.toFixed(3)})\n`;
+            } else {
+                tikz += `      (${firstSeg.p0.x.toFixed(3)}, ${firstSeg.p0.y.toFixed(3)})\n`;
+            }
+            
+            // Ajouter tous les segments
+            segments.forEach((seg, i) => {
+                tikz += `      .. controls (${seg.p1.x.toFixed(3)}, ${seg.p1.y.toFixed(3)}) and (${seg.p2.x.toFixed(3)}, ${seg.p2.y.toFixed(3)}) ..\n`;
+                tikz += `      (${seg.p3.x.toFixed(3)}, ${seg.p3.y.toFixed(3)})\n`;
+            });
+            
+            // Prolongement à la fin
+            const lastSeg = segments[segments.length - 1];
+            const dx_end = xmaxVal - lastSeg.p3.x;
+            
+            if (dx_end > 0 && segments.length > 0) {
+                // Tangente et courbure au point p3
+                const tangent_x = 3 * (lastSeg.p3.x - lastSeg.p2.x);
+                const tangent_y = 3 * (lastSeg.p3.y - lastSeg.p2.y);
+                const d2_x = 6 * (lastSeg.p3.x - 2*lastSeg.p2.x + lastSeg.p1.x);
+                const d2_y = 6 * (lastSeg.p3.y - 2*lastSeg.p2.y + lastSeg.p1.y);
+                
+                // Extrapolation parabolique
+                const yEnd = lastSeg.p3.y + tangent_y / tangent_x * dx_end + 
+                             0.25 * d2_y / (tangent_x * tangent_x) * dx_end * dx_end;
+                
+                const ctrl1_x = lastSeg.p3.x + tangent_x / 3;
+                const ctrl1_y = lastSeg.p3.y + tangent_y / 3;
+                const ctrl2_x = xmaxVal - (xmaxVal - ctrl1_x) * 0.66;
+                const ctrl2_y = yEnd - (yEnd - ctrl1_y) * 0.66;
+                
+                tikz += `      .. controls (${ctrl1_x.toFixed(3)}, ${ctrl1_y.toFixed(3)}) and (${ctrl2_x.toFixed(3)}, ${ctrl2_y.toFixed(3)}) ..\n`;
+                tikz += `      (${xmaxVal.toFixed(3)}, ${yEnd.toFixed(3)})\n`;
+            }
+            
+            tikz += `
+    ;
+`;
+            
+            // Ajouter les points visibles (sans coordonnées)
+            points.forEach((p, idx) => {
+                if (p.visible) {
+                    tikz += `    \\filldraw[red] (${p.x}, ${p.y}) circle (2.5pt);\n`;
+                }
+            });
+            
+            // Ajouter les intersections visibles
+            intercepts.forEach(xVal => {
+                tikz += `    \\filldraw[red] (${xVal}, 0) circle (2.5pt);\n`;
+            });
+            
+            // Ajouter les tangentes visibles
+            derivatives.forEach((deriv, idx) => {
+                if (!deriv.visible) return;
+                
+                const point = allPoints.find(p => Math.abs(p.x - deriv.x) < 0.001);
+                if (point) {
+                    // Prolonger jusqu'aux bords
+                    let x1, y1, x2, y2;
+                    
+                    if (Math.abs(deriv.slope) < 0.001) {  // Tangente horizontale
+                        x1 = xminVal;
+                        y1 = point.y;
+                        x2 = xmaxVal;
+                        y2 = point.y;
+                    } else {
+                        // Calculer les intersections avec les bords
+                        const intersections = [];
+                        
+                        // Bord gauche
+                        const yLeft = point.y + deriv.slope * (xminVal - deriv.x);
+                        if (yminVal <= yLeft && yLeft <= ymaxVal) {
+                            intersections.push({x: xminVal, y: yLeft});
+                        }
+                        
+                        // Bord droit
+                        const yRight = point.y + deriv.slope * (xmaxVal - deriv.x);
+                        if (yminVal <= yRight && yRight <= ymaxVal) {
+                            intersections.push({x: xmaxVal, y: yRight});
+                        }
+                        
+                        // Bord bas
+                        const xBottom = deriv.x + (yminVal - point.y) / deriv.slope;
+                        if (xminVal <= xBottom && xBottom <= xmaxVal) {
+                            intersections.push({x: xBottom, y: yminVal});
+                        }
+                        
+                        // Bord haut
+                        const xTop = deriv.x + (ymaxVal - point.y) / deriv.slope;
+                        if (xminVal <= xTop && xTop <= xmaxVal) {
+                            intersections.push({x: xTop, y: ymaxVal});
+                        }
+                        
+                        if (intersections.length >= 2) {
+                            x1 = intersections[0].x;
+                            y1 = intersections[0].y;
+                            x2 = intersections[intersections.length - 1].x;
+                            y2 = intersections[intersections.length - 1].y;
+                        } else {
+                            // Fallback
+                            const tangLength = Math.max(xmaxVal - xminVal, ymaxVal - yminVal);
+                            x1 = deriv.x - tangLength / 2;
+                            y1 = point.y - deriv.slope * tangLength / 2;
+                            x2 = deriv.x + tangLength / 2;
+                            y2 = point.y + deriv.slope * tangLength / 2;
+                        }
+                    }
+                    
+                    tikz += `    \\draw[red, very thick, dashed] (${x1.toFixed(3)}, ${y1.toFixed(3)}) -- (${x2.toFixed(3)}, ${y2.toFixed(3)});\n`;
+                }
+            });
+            
+            tikz += `  \\end{axis}
+\\end{tikzpicture}`;
+            
+            if (includePreamble) {
+                tikz += `
+\\end{document}`;
+            }
+            
+            document.getElementById('output').textContent = tikz;
+            
+            // Rafraîchir la prévisualisation
+            drawPreview();
+        }
+        
+        function copyToClipboard() {
+            const text = document.getElementById('output').textContent;
+            navigator.clipboard.writeText(text).then(() => {
+                alert('Code copié dans le presse-papier !');
+            });
+        }
+        
+        function downloadJSON() {
+            const allPoints = [...points, ...intercepts.map(x => ({x, y: 0}))];
+            const config = {
+                points: allPoints,
+                derivatives: derivatives,
+                x_intercepts: intercepts,
+                output: "courbe.tex",
+                standalone: true
+            };
+            
+            const blob = new Blob([JSON.stringify(config, null, 2)], {type: 'application/json'});
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'courbe_config.json';
+            a.click();
+        }
+        
+        // Initialiser le canvas
+        drawPreview();
+    </script>
+</body>
+</html>

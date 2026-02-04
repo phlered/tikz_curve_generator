@@ -1,0 +1,34 @@
+# Fichiers LaTeX
+*.aux
+*.log
+*.out
+*.synctex.gz
+*.fdb_latexmk
+*.fls
+
+# Fichiers Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+.venv/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Garder les exemples mais pas les tests temporaires
+test_*.tex
+test_*.pdf
+temp_*.tex
+temp_*.pdf

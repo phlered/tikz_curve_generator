@@ -1,0 +1,19 @@
+#!/bin/bash
+
+# Script pour ouvrir l'interface web de génération de courbes TikZ
+# Peut être appelé depuis n'importe quel répertoire
+
+# Trouver le répertoire où se trouve ce script (gère aussi les liens symboliques)
+SOURCE="${BASH_SOURCE[0]}"
+while [ -h "$SOURCE" ]; do
+  DIR="$( cd -P "$( dirname "$SOURCE" )" && pwd )"
+  SOURCE="$(readlink "$SOURCE")"
+  [[ $SOURCE != /* ]] && SOURCE="$DIR/$SOURCE"
+done
+SCRIPT_DIR="$( cd -P "$( dirname "$SOURCE" )" && pwd )"
+
+# Ouvrir index.html dans le navigateur par défaut
+open "$SCRIPT_DIR/web/index.html"
+
+echo "✓ Interface web ouverte dans le navigateur"
+echo "  Fichier : $SCRIPT_DIR/web/index.html"
