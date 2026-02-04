@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Test Métadonnées</title>
+</head>
+<body>
+    <h1>Test de génération de métadonnées</h1>
+    <button onclick="testMetadata()">Tester</button>
+    <pre id="output" style="background: #f0f0f0; padding: 20px; margin-top: 20px;"></pre>
+    
+    <script>
+        // Simuler les données
+        const points = [
+            {x: 2, y: -1},
+            {x: 3, y: 5},
+            {x: 5, y: 2}
+        ];
+        
+        const derivatives = [
+            {x: 3, slope: 0}
+        ];
+        
+        const intercepts = [];
+        
+        function generateMetadata() {
+            // Génère les métadonnées en langage naturel et JSON
+            const now = new Date().toISOString();
+            
+            // Préparer les données
+            const pointsData = points.map(p => ({x: p.x, y: p.y}));
+            const derivativesData = derivatives.map(d => {
+                const angleDeg = Math.round(Math.atan(d.slope) * 180 / Math.PI * 100) / 100;
+                return {x: d.x, slope: d.slope, angle_degrees: angleDeg};
+            });
+            const xInterceptsData = intercepts.map(x => x);
+            
+            // Métadonnées en langage naturel
+            let naturalLanguage = `% ========================================
+% INFORMATIONS SUR LA GÉNÉRATION DE LA COURBE
+% ========================================
+%
+% Cette courbe a été générée avec les contraintes suivantes :
+%`;
+            
+            // Points de passage
+            if (points.length > 0) {
+                naturalLanguage += `
+% POINTS DE PASSAGE (la courbe passe par ces points) :`;
+                points.forEach((p, idx) => {
+                    if (Math.abs(p.y) < 1e-6) {
+                        naturalLanguage += `
+%   - Point ${idx + 1}: x = ${p.x}, y = ${p.y} (interception avec l'axe des x)`;
+                    } else {
+                        naturalLanguage += `
+%   - Point ${idx + 1}: x = ${p.x}, y = ${p.y}`;
+                    }
+                });
+                naturalLanguage += `
+%`;
+            }
+            
+            // Dérivées (tangentes)
+            if (derivatives.length > 0) {
+                naturalLanguage += `
+% DÉRIVÉES (pentes de la tangente) :`;
+                derivatives.forEach((d, idx) => {
+                    const angleDeg = Math.round(Math.atan(d.slope) * 180 / Math.PI * 100) / 100;
+                    if (Math.abs(d.slope) < 1e-6) {
+                        naturalLanguage += `
+%   - En x = ${d.x}: f'(${d.x}) = ${d.slope} (tangente horizontale)`;
+                    } else if (Math.abs(d.slope - 1) < 1e-6) {
+                        naturalLanguage += `
+%   - En x = ${d.x}: f'(${d.x}) = ${d.slope} (tangente à 45°)`;
+                    } else if (d.slope > 0) {
+                        naturalLanguage += `
+%   - En x = ${d.x}: f'(${d.x}) = ${d.slope} (tangente montante, angle ≈ ${angleDeg}°)`;
+                    } else {
+                        naturalLanguage += `
+%   - En x = ${d.x}: f'(${d.x}) = ${d.slope} (tangente descendante, angle ≈ ${angleDeg}°)`;
+                    }
+                });
+                naturalLanguage += `
+%`;
+            }
+            
+            naturalLanguage += `
+% ========================================`;
+            
+            // Métadonnées JSON
+            const jsonMetadata = {
+                generated_by: "CurveGenerator (Web Interface)",
+                generation_date: now,
+                constraints: {
+                    points: pointsData,
+                    derivatives: derivativesData,
+                    x_intercepts: xInterceptsData
+                }
+            };
+            
+            const jsonStr = JSON.stringify(jsonMetadata, null, 2);
+            const jsonLines = jsonStr.split('\n').map(line => `% ${line}`).join('\n');
+            
+            const jsonComment = `
+% METADATA_JSON_START
+${jsonLines}
+% METADATA_JSON_END`;
+            
+            return {
+                naturalLanguage: naturalLanguage,
+                json: jsonComment
+            };
+        }
+        
+        function testMetadata() {
+            const metadata = generateMetadata();
+            const output = `${metadata.naturalLanguage}
+
+${metadata.json}`;
+            document.getElementById('output').textContent = output;
+        }
+    </script>
+</body>
+</html>

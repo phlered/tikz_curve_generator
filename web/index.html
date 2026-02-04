@@ -482,6 +482,95 @@
             return null;
         }
         
+        function generateMetadata() {
+            // Génère les métadonnées en langage naturel et JSON
+            const now = new Date().toISOString();
+            
+            // Préparer les données
+            const pointsData = points.map(p => ({x: p.x, y: p.y}));
+            const derivativesData = derivatives.map(d => {
+                const angleDeg = Math.round(Math.atan(d.slope) * 180 / Math.PI * 100) / 100;
+                return {x: d.x, slope: d.slope, angle_degrees: angleDeg};
+            });
+            const xInterceptsData = intercepts.map(x => x);
+            
+            // Métadonnées en langage naturel
+            let naturalLanguage = `% ========================================
+% INFORMATIONS SUR LA GÉNÉRATION DE LA COURBE
+% ========================================
+%
+% Cette courbe a été générée avec les contraintes suivantes :
+%`;
+            
+            // Points de passage
+            if (points.length > 0) {
+                naturalLanguage += `
+% POINTS DE PASSAGE (la courbe passe par ces points) :`;
+                points.forEach((p, idx) => {
+                    if (Math.abs(p.y) < 1e-6) {
+                        naturalLanguage += `
+%   - Point ${idx + 1}: x = ${p.x}, y = ${p.y} (interception avec l'axe des x)`;
+                    } else {
+                        naturalLanguage += `
+%   - Point ${idx + 1}: x = ${p.x}, y = ${p.y}`;
+                    }
+                });
+                naturalLanguage += `
+%`;
+            }
+            
+            // Dérivées (tangentes)
+            if (derivatives.length > 0) {
+                naturalLanguage += `
+% DÉRIVÉES (pentes de la tangente) :`;
+                derivatives.forEach((d, idx) => {
+                    const angleDeg = Math.round(Math.atan(d.slope) * 180 / Math.PI * 100) / 100;
+                    if (Math.abs(d.slope) < 1e-6) {
+                        naturalLanguage += `
+%   - En x = ${d.x}: f'(${d.x}) = ${d.slope} (tangente horizontale)`;
+                    } else if (Math.abs(d.slope - 1) < 1e-6) {
+                        naturalLanguage += `
+%   - En x = ${d.x}: f'(${d.x}) = ${d.slope} (tangente à 45°)`;
+                    } else if (d.slope > 0) {
+                        naturalLanguage += `
+%   - En x = ${d.x}: f'(${d.x}) = ${d.slope} (tangente montante, angle ≈ ${angleDeg}°)`;
+                    } else {
+                        naturalLanguage += `
+%   - En x = ${d.x}: f'(${d.x}) = ${d.slope} (tangente descendante, angle ≈ ${angleDeg}°)`;
+                    }
+                });
+                naturalLanguage += `
+%`;
+            }
+            
+            naturalLanguage += `
+% ========================================`;
+            
+            // Métadonnées JSON
+            const jsonMetadata = {
+                generated_by: "CurveGenerator (Web Interface)",
+                generation_date: now,
+                constraints: {
+                    points: pointsData,
+                    derivatives: derivativesData,
+                    x_intercepts: xInterceptsData
+                }
+            };
+            
+            const jsonStr = JSON.stringify(jsonMetadata, null, 2);
+            const jsonLines = jsonStr.split('\n').map(line => `% ${line}`).join('\n');
+            
+            const jsonComment = `
+% METADATA_JSON_START
+${jsonLines}
+% METADATA_JSON_END`;
+            
+            return {
+                naturalLanguage: naturalLanguage,
+                json: jsonComment
+            };
+        }
+        
         function generateBezierSegments(sortedPoints) {
             // Génère les segments de Bézier entre les points
             const segments = [];
@@ -817,6 +906,9 @@
             const gridStepY = parseFloat(document.getElementById('grid-step-y').value) || 1;
             const includePreamble = document.getElementById('include-preamble').checked;
             
+            // Générer les métadonnées
+            const metadata = generateMetadata();
+            
             // Générer le code TikZ
             let tikz = '';
             
@@ -825,7 +917,17 @@
 \\usepackage{pgfplots}
 \\pgfplotsset{compat=1.18}
 
+${metadata.naturalLanguage}
+
+${metadata.json}
+
 \\begin{document}
+`;
+            } else {
+                tikz += `${metadata.naturalLanguage}
+
+${metadata.json}
+
 `;
             }
             

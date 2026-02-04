@@ -135,6 +135,7 @@ L'interface web offre :
 - **Graduations d'axes** (valeurs positives et négatives)
 - **Import/Export JSON** de configurations
 - **Téléchargement direct** du code TikZ
+- **Métadonnées automatiques** dans le code généré
 - **Prolongement de courbe** jusqu'aux bords de la fenêtre
 - **Commande globale** : `gencourbe` (fonctionne de n'importe où)
 
