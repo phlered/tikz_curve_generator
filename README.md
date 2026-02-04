@@ -57,6 +57,7 @@ brew install --cask mactex      # macOS
 - ✅ Tangentes aux points de contrainte (rouge, pointillés épais)
 - ✅ Prévisualisation interactive avec graduations d'axes
 - ✅ Export TikZ/LaTeX prêt à compiler
+- ✅ **Métadonnées intégrées** : Les fichiers TikZ incluent les contraintes utilisées (voir [METADATA_INFO.md](METADATA_INFO.md))
 
 ## 📖 API
 
@@ -169,12 +170,27 @@ python3 scripts/examples_advanced.py  # Exemples avancés
 python3 scripts/examples_tangents.py  # Démonstration tangentes
 ```
 
+### Extraction des métadonnées
+
+Les fichiers TikZ générés incluent des métadonnées sur les contraintes utilisées :
+
+```bash
+python3 scripts/extract_metadata.py courbe.tex
+# Affiche : points de passage, dérivées, intersections
+
+python3 scripts/extract_metadata.py courbe.tex --json
+# Export au format JSON
+```
+
+📖 **Pour en savoir plus**, voir [METADATA_INFO.md](METADATA_INFO.md)
+
 ## 📁 Structure du Projet
 
 ```
 courbes/
 ├── courbe_generator.py    # Module principal
 ├── gencourbe              # Script shell global
+├── METADATA_INFO.md       # Documentation des métadonnées
 ├── web/
 │   └── index.html         # Interface web complète
 ├── scripts/               # Scripts d'exemples et utilitaires
@@ -183,6 +199,7 @@ courbes/
 │   ├── examples_tangents.py
 │   ├── interactive.py
 │   ├── from_json.py
+│   ├── extract_metadata.py  # Extraction des métadonnées
 │   └── test_all.py
 └── README.md              # Ce fichier
 ```

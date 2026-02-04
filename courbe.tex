@@ -1,0 +1,82 @@
+\documentclass{standalone}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+
+% ========================================
+% INFORMATIONS SUR LA GÉNÉRATION DE LA COURBE
+% ========================================
+%
+% Cette courbe a été générée avec les contraintes suivantes :
+%
+% POINTS DE PASSAGE (la courbe passe par ces points) :
+%   - Point 1: x = 0, y = 1
+%   - Point 2: x = 3, y = 5
+%   - Point 3: x = 6, y = 2
+%
+% DÉRIVÉES (pentes de la tangente) :
+%   - En x = 3: f'(3) = 0 (tangente horizontale)
+%
+% ========================================
+
+% METADATA_JSON_START
+% {
+  "generated_by": "CurveGenerator",
+  "generation_date": "2026-02-04T11:53:35.582183",
+  "constraints": {
+    "points": [
+      {
+        "x": 0,
+        "y": 1
+      },
+      {
+        "x": 3,
+        "y": 5
+      },
+      {
+        "x": 6,
+        "y": 2
+      }
+    ],
+    "derivatives": [
+      {
+        "x": 3,
+        "slope": 0,
+        "angle_degrees": 0.0
+      }
+    ],
+    "x_intercepts": []
+  }
+}
+% METADATA_JSON_END
+
+\begin{document}
+\begin{tikzpicture}
+  \begin{axis}[
+    xmin=-1, xmax=7,
+    ymin=0, ymax=6,
+    axis lines=middle,
+    xlabel=$x$,
+    ylabel=$y$,
+    grid=both,
+    xmajorgrids=true,
+    ymajorgrids=true,
+    xtick distance=1,
+    ytick distance=1,
+    width=12cm,
+    height=8cm,
+  ]
+    \draw[black, very thick, smooth]
+      (-1.000, -0.111)
+      .. controls (-1.000, -0.258) and (-1.000, -0.333) ..
+      (0.000, 1.000)
+      .. controls (1.000, 2.333) and (2.000, 5.000) ..
+      (3.000, 5.000)
+      .. controls (4.000, 5.000) and (5.000, 3.000) ..
+      (6.000, 2.000)
+      .. controls (7.000, 1.000) and (7.000, 1.057) ..
+      (7.000, 1.167)
+    ;
+    \draw[red, very thick, dashed] (-1.000, 5.000) -- (7.000, 5.000);
+  \end{axis}
+\end{tikzpicture}
+\end{document}

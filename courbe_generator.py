@@ -300,22 +300,100 @@ class CurveGenerator:
             grid_step_x=grid_step_x, grid_step_y=grid_step_y
         )
         
+        # Générer les métadonnées en JSON
+        metadata = self._generate_metadata_json()
+        metadata_comments = self._generate_metadata_natural_language()
+        
         if standalone:
             content = f"""\\documentclass{{standalone}}
 \\usepackage{{pgfplots}}
 \\pgfplotsset{{compat=1.18}}
+
+{metadata_comments}
+
+% METADATA_JSON_START
+% {metadata}
+% METADATA_JSON_END
 
 \\begin{{document}}
 {tikz_code}
 \\end{{document}}
 """
         else:
-            content = tikz_code
+            content = f"""{metadata_comments}
+
+% METADATA_JSON_START
+% {metadata}
+% METADATA_JSON_END
+
+{tikz_code}"""
         
         with open(filename, 'w', encoding='utf-8') as f:
             f.write(content)
         
         print(f"Courbe sauvegardée dans {filename}")
+    
+    def _generate_metadata_json(self) -> str:
+        """Génère les métadonnées au format JSON pour le fichier TikZ"""
+        import json
+        
+        metadata = {
+            "generated_by": "CurveGenerator",
+            "generation_date": self._get_current_date(),
+            "constraints": {
+                "points": [{"x": p.x, "y": p.y} for p in self.point_constraints],
+                "derivatives": [{"x": d.x, "slope": d.slope, "angle_degrees": round(np.degrees(np.arctan(d.slope)), 2)} 
+                               for d in self.derivative_constraints],
+                "x_intercepts": [p.x for p in self.point_constraints if abs(p.y) < 1e-6]
+            }
+        }
+        
+        return json.dumps(metadata, ensure_ascii=False, indent=2)
+    
+    def _generate_metadata_natural_language(self) -> str:
+        """Génère les métadonnées en langage naturel pour le fichier TikZ"""
+        lines = [
+            "% ========================================",
+            "% INFORMATIONS SUR LA GÉNÉRATION DE LA COURBE",
+            "% ========================================",
+            "%",
+            "% Cette courbe a été générée avec les contraintes suivantes :",
+            "%"
+        ]
+        
+        # Points de passage
+        if self.point_constraints:
+            lines.append("% POINTS DE PASSAGE (la courbe passe par ces points) :")
+            for i, p in enumerate(self.point_constraints, 1):
+                if abs(p.y) < 1e-6:
+                    lines.append(f"%   - Point {i}: x = {p.x}, y = {p.y} (interception avec l'axe des x)")
+                else:
+                    lines.append(f"%   - Point {i}: x = {p.x}, y = {p.y}")
+            lines.append("%")
+        
+        # Dérivées (tangentes)
+        if self.derivative_constraints:
+            lines.append("% DÉRIVÉES (pentes de la tangente) :")
+            for i, d in enumerate(self.derivative_constraints, 1):
+                angle = np.degrees(np.arctan(d.slope))
+                if abs(d.slope) < 1e-6:
+                    lines.append(f"%   - En x = {d.x}: f'({d.x}) = {d.slope} (tangente horizontale)")
+                elif abs(d.slope - 1) < 1e-6:
+                    lines.append(f"%   - En x = {d.x}: f'({d.x}) = {d.slope} (tangente à 45°)")
+                elif d.slope > 0:
+                    lines.append(f"%   - En x = {d.x}: f'({d.x}) = {d.slope} (tangente montante, angle ≈ {angle:.1f}°)")
+                else:
+                    lines.append(f"%   - En x = {d.x}: f'({d.x}) = {d.slope} (tangente descendante, angle ≈ {angle:.1f}°)")
+            lines.append("%")
+        
+        lines.append("% ========================================")
+        
+        return "\n".join(lines)
+    
+    def _get_current_date(self) -> str:
+        """Retourne la date actuelle au format ISO"""
+        from datetime import datetime
+        return datetime.now().isoformat()
 
 
 if __name__ == "__main__":
