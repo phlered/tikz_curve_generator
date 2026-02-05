@@ -46,7 +46,7 @@
         
         .content {
             display: grid;
-            grid-template-columns: 1fr 1fr;
+            grid-template-columns: 40% 60%;
             gap: 0;
         }
         
@@ -56,6 +56,10 @@
         
         .left-panel {
             border-right: 1px solid #e0e0e0;
+        }
+        
+        .right-panel {
+            padding: 15px;
         }
         
         .section {
@@ -117,10 +121,11 @@
         
         input[type="number"] {
             flex: 1;
-            padding: 10px;
+            padding: 8px;
             border: 2px solid #e0e0e0;
             border-radius: 5px;
-            font-size: 1em;
+            font-size: 0.95em;
+            min-width: 0;
         }
         
         input[type="number"]:focus {
@@ -160,15 +165,20 @@
             background: #fafafa;
             border: 2px solid #e0e0e0;
             border-radius: 8px;
-            height: 400px;
+            height: 450px;
             display: flex;
             align-items: center;
-            justify-content: center;
+            justify-content: flex-start;
             margin-bottom: 15px;
+            overflow: hidden;
+            width: 100%;
         }
         
         canvas {
-            border: 1px solid #ccc;
+            image-rendering: -webkit-optimize-contrast;
+            image-rendering: crisp-edges;
+            width: 100% !important;
+            height: 450px !important;
         }
         
         #output {
@@ -180,7 +190,9 @@
             font-size: 0.9em;
             max-height: 300px;
             overflow-y: auto;
+            overflow-x: auto;
             white-space: pre;
+            word-wrap: normal;
         }
         
         .empty-state {
@@ -280,6 +292,15 @@
                 </div>
                 
                 <div class="section">
+                    <h2>📁 Gestion des Configurations</h2>
+                    <div style="display: flex; gap: 10px; margin-bottom: 20px;">
+                        <button class="btn" onclick="document.getElementById('json-upload').click()">📂 Importer JSON</button>
+                        <button class="btn" onclick="downloadJSON()">💾 Exporter JSON</button>
+                        <input type="file" id="json-upload" accept=".json" style="display: none;" onchange="loadJSON(event)">
+                    </div>
+                </div>
+                
+                <div class="section">
                     <h2>⚙️ Paramètres du Graphique</h2>
                     <div class="settings-grid">
                         <div class="settings-item">
@@ -316,19 +337,19 @@
                 <button class="btn btn-generate" onclick="generateCurve()">✨ Générer le code Tikz de la courbe</button>
             </div>
             
-            <div class="panel">
+            <div class="panel right-panel">
                 <div class="section">
                     <h2>👁️ Aperçu</h2>
                     <div id="canvas-container">
-                        <canvas id="canvas" width="400" height="350"></canvas>
+                        <canvas id="canvas" width="1160" height="900"></canvas>
                     </div>
                 </div>
                 
                 <div class="section">
                     <h2>📄 Code TikZ généré</h2>
                     <div id="output">Ajoutez des contraintes et cliquez sur "Générer le code Tikz de la courbe"</div>
-                    <button class="btn" style="margin-top: 10px;" onclick="copyToClipboard()">📋 Copier</button>
-                    <button class="btn" style="margin-top: 10px; margin-left: 10px;" onclick="downloadJSON()">💾 Télécharger JSON</button>
+                    <button class="btn" style="margin-top: 10px;" onclick="copyToClipboard()">📋 Copier le code Tikz</button>
+                    <button class="btn" style="margin-top: 10px; margin-left: 10px;" onclick="downloadPNG()">🖼️ Télécharger PNG</button>
                 </div>
             </div>
         </div>
@@ -338,6 +359,25 @@
         let points = [];
         let derivatives = [];
         let intercepts = [];
+        
+        // Fonction pour formater les nombres de façon intelligente
+        function formatNumber(num) {
+            // Arrondir à 2 décimales pour éviter les problèmes de précision
+            const rounded = Math.round(num * 100) / 100;
+            
+            // Si c'est un entier, afficher sans décimales
+            if (Math.abs(rounded - Math.round(rounded)) < 0.001) {
+                return Math.round(rounded).toString();
+            }
+            
+            // Si une décimale suffit
+            if (Math.abs(rounded - Math.round(rounded * 10) / 10) < 0.001) {
+                return (Math.round(rounded * 10) / 10).toString();
+            }
+            
+            // Sinon deux décimales
+            return rounded.toFixed(2);
+        }
         
         function addPoint() {
             const x = parseFloat(document.getElementById('point-x').value);
@@ -612,6 +652,13 @@ ${jsonLines}
         function drawPreview() {
             const canvas = document.getElementById('canvas');
             const ctx = canvas.getContext('2d');
+            
+            // S'assurer que le canvas a la bonne résolution
+            if (canvas.width !== 1160 || canvas.height !== 900) {
+                canvas.width = 1160;
+                canvas.height = 900;
+            }
+            
             const w = canvas.width;
             const h = canvas.height;
             
@@ -633,32 +680,26 @@ ${jsonLines}
             let ymax = document.getElementById('ymax').value ? parseFloat(document.getElementById('ymax').value) : Math.max(...ys) + 1;
             
             // Fonction de transformation de coordonnées
-            const toCanvasX = (x) => w * (x - xmin) / (xmax - xmin);
-            const toCanvasY = (y) => h * (1 - (y - ymin) / (ymax - ymin));
-            const toDataX = (canvasX) => xmin + canvasX * (xmax - xmin) / w;
-            const toDataY = (canvasY) => ymax - canvasY * (ymax - ymin) / h;
+            // Les flèches seront dessinées en superposition sur le graphique
+            const arrowSize = 25;
+            const arrowSizeY = 25;
             
-            // Axes
-            ctx.strokeStyle = '#333';
-            ctx.lineWidth = 2;
+            const graphWidth = w;
+            const graphHeight = h - arrowSizeY;
+            
+            const toCanvasX = (x) => ((x - xmin) / (xmax - xmin)) * graphWidth;
+            const toCanvasY = (y) => arrowSizeY + (1 - (y - ymin) / (ymax - ymin)) * graphHeight;
+            const toDataX = (canvasX) => xmin + (canvasX / graphWidth) * (xmax - xmin);
+            const toDataY = (canvasY) => ymax - ((canvasY - arrowSizeY) / graphHeight) * (ymax - ymin);
+            
             const ox = toCanvasX(0);
             const oy = toCanvasY(0);
             
-            ctx.beginPath();
-            ctx.moveTo(0, oy);
-            ctx.lineTo(w, oy);
-            ctx.stroke();
-            
-            ctx.beginPath();
-            ctx.moveTo(ox, 0);
-            ctx.lineTo(ox, h);
-            ctx.stroke();
-            
-            // Grille et graduations
-            ctx.strokeStyle = '#ddd';
-            ctx.lineWidth = 1;
-            ctx.font = '11px Arial';
-            ctx.fillStyle = '#666';
+            // Grille et graduations (dessiner en premier)
+            ctx.strokeStyle = '#e0e0e0';
+            ctx.lineWidth = 2;
+            ctx.font = 'bold 24px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif';
+            ctx.fillStyle = '#333';
             
             const gridStepX = parseFloat(document.getElementById('grid-step-x').value) || 1;
             const gridStepY = parseFloat(document.getElementById('grid-step-y').value) || 1;
@@ -666,7 +707,8 @@ ${jsonLines}
             // Lignes verticales et graduations X
             for (let i = Math.ceil(xmin / gridStepX) * gridStepX; i <= Math.floor(xmax / gridStepX) * gridStepX; i += gridStepX) {
                 const x = toCanvasX(i);
-                ctx.strokeStyle = '#ddd';
+                ctx.strokeStyle = '#e0e0e0';
+                ctx.lineWidth = 2;
                 ctx.beginPath();
                 ctx.moveTo(x, 0);
                 ctx.lineTo(x, h);
@@ -675,15 +717,17 @@ ${jsonLines}
                 // Afficher la valeur (toujours, même pour 0 et valeurs négatives)
                 if (Math.abs(i) > 0.001 || i === 0) {
                     // Positionner le texte intelligemment
-                    const textY = oy > h - 20 ? h - 5 : (oy < 20 ? 15 : oy + 15);
-                    ctx.fillText(i.toFixed(1), x + 2, textY);
+                    const textY = oy > h - 40 ? h - 10 : (oy < 40 ? 30 : oy + 30);
+                    const formattedValue = formatNumber(i);
+                    ctx.fillText(formattedValue, x + 4, textY);
                 }
             }
             
             // Lignes horizontales et graduations Y
             for (let i = Math.ceil(ymin / gridStepY) * gridStepY; i <= Math.floor(ymax / gridStepY) * gridStepY; i += gridStepY) {
                 const y = toCanvasY(i);
-                ctx.strokeStyle = '#ddd';
+                ctx.strokeStyle = '#e0e0e0';
+                ctx.lineWidth = 2;
                 ctx.beginPath();
                 ctx.moveTo(0, y);
                 ctx.lineTo(w, y);
@@ -692,18 +736,67 @@ ${jsonLines}
                 // Afficher la valeur (toujours, même pour 0 et valeurs négatives)
                 if (Math.abs(i) > 0.001 || i === 0) {
                     // Positionner le texte intelligemment
-                    const textX = ox < 35 ? 5 : (ox > w - 35 ? w - 30 : ox + 5);
-                    ctx.fillText(i.toFixed(1), textX, y - 2);
+                    const textX = ox < 70 ? 10 : (ox > w - 70 ? w - 60 : ox + 10);
+                    const formattedValue = formatNumber(i);
+                    ctx.fillText(formattedValue, textX, y - 4);
                 }
             }
+            
+            // Axes avec flèches (dessiner par-dessus la grille)
+            ctx.strokeStyle = '#000000';
+            ctx.fillStyle = '#000000';
+            ctx.lineWidth = 4;
+            
+            // Axe X avec flèche
+            ctx.beginPath();
+            ctx.moveTo(0, oy);
+            ctx.lineTo(w, oy);
+            ctx.stroke();
+            
+            // Flèche droite (axe X) - superposée sur l'axe
+            ctx.fillStyle = '#000000';
+            ctx.beginPath();
+            ctx.moveTo(w - arrowSize, oy - arrowSize/2);
+            ctx.lineTo(w, oy);
+            ctx.lineTo(w - arrowSize, oy + arrowSize/2);
+            ctx.closePath();
+            ctx.fill();
+            
+            // Label x
+            ctx.font = 'italic bold 32px Georgia, serif';
+            ctx.fillStyle = '#000000';
+            ctx.fillText('x', w - arrowSize - 40, oy - 15);
+            
+            // Axe Y avec flèche
+            ctx.strokeStyle = '#000000';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(ox, h);
+            ctx.lineTo(ox, arrowSizeY);
+            ctx.stroke();
+            
+            // Flèche haut (axe Y)
+            ctx.beginPath();
+            ctx.moveTo(ox - arrowSizeY/2, arrowSizeY);
+            ctx.lineTo(ox, 0);
+            ctx.lineTo(ox + arrowSizeY/2, arrowSizeY);
+            ctx.closePath();
+            ctx.fill();
+            
+            // Label y (positionné à gauche de l'axe pour éviter les graduations)
+            ctx.font = 'italic bold 32px Georgia, serif';
+            ctx.fillStyle = '#000000';
+            ctx.fillText('y', ox - 50, arrowSizeY + 40);
             
             // Dessiner les courbes de Bézier si au moins 2 points
             if (allPoints.length >= 2) {
                 const sortedPoints = allPoints.sort((a, b) => a.x - b.x);
                 const segments = generateBezierSegments(sortedPoints);
                 
-                ctx.strokeStyle = '#000000';  // Noir pour la courbe
-                ctx.lineWidth = 3;
+                ctx.strokeStyle = '#2563eb';  // Bleu pour la courbe
+                ctx.lineWidth = 6;
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
                 ctx.beginPath();
                 
                 // Prolongement au début avec courbe de Bézier
@@ -836,9 +929,10 @@ ${jsonLines}
                             }
                         }
                         
-                        ctx.strokeStyle = '#ff0000';  // Rouge pour les tangentes
-                        ctx.lineWidth = 2;
-                        ctx.setLineDash([5, 5]);
+                        ctx.strokeStyle = '#dc2626';  // Rouge pour les tangentes
+                        ctx.lineWidth = 4;
+                        ctx.setLineDash([10, 10]);
+                        ctx.lineCap = 'round';
                         ctx.beginPath();
                         ctx.moveTo(toCanvasX(x1), toCanvasY(y1));
                         ctx.lineTo(toCanvasX(x2), toCanvasY(y2));
@@ -855,14 +949,14 @@ ${jsonLines}
                 const x = toCanvasX(p.x);
                 const y = toCanvasY(p.y);
                 
-                ctx.fillStyle = '#e74c3c';
+                ctx.fillStyle = '#dc2626';
                 ctx.beginPath();
-                ctx.arc(x, y, 5, 0, 2 * Math.PI);
+                ctx.arc(x, y, 10, 0, 2 * Math.PI);
                 ctx.fill();
                 
                 // Bordure blanche
                 ctx.strokeStyle = 'white';
-                ctx.lineWidth = 2;
+                ctx.lineWidth = 4;
                 ctx.stroke();
             });
             
@@ -871,13 +965,13 @@ ${jsonLines}
                 const x = toCanvasX(xVal);
                 const y = toCanvasY(0);
                 
-                ctx.fillStyle = '#e74c3c';
+                ctx.fillStyle = '#dc2626';
                 ctx.beginPath();
-                ctx.arc(x, y, 5, 0, 2 * Math.PI);
+                ctx.arc(x, y, 10, 0, 2 * Math.PI);
                 ctx.fill();
                 
                 ctx.strokeStyle = 'white';
-                ctx.lineWidth = 2;
+                ctx.lineWidth = 4;
                 ctx.stroke();
             });
         }
@@ -1121,6 +1215,115 @@ ${metadata.json}
             a.download = 'courbe_config.json';
             a.click();
         }
+        
+        function loadJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const config = JSON.parse(e.target.result);
+                    
+                    // Réinitialiser les données actuelles
+                    points = [];
+                    derivatives = [];
+                    intercepts = [];
+                    
+                    // Charger les points (en filtrant ceux qui ont y=0 qui seront des intercepts)
+                    if (config.points) {
+                        config.points.forEach(p => {
+                            if (Math.abs(p.y) < 1e-10) {
+                                // C'est probablement une intersection avec l'axe X
+                                // On vérifie si elle n'est pas déjà dans x_intercepts
+                                const alreadyExists = config.x_intercepts && 
+                                    config.x_intercepts.some(x => Math.abs(x - p.x) < 1e-10);
+                                if (!alreadyExists) {
+                                    intercepts.push(p.x);
+                                }
+                            } else {
+                                // Point normal avec visible défini par le JSON ou par défaut false
+                                points.push({
+                                    x: p.x, 
+                                    y: p.y, 
+                                    visible: p.visible !== undefined ? p.visible : false
+                                });
+                            }
+                        });
+                    }
+                    
+                    // Charger les dérivées
+                    if (config.derivatives) {
+                        config.derivatives.forEach(d => {
+                            derivatives.push({
+                                x: d.x, 
+                                slope: d.slope,
+                                visible: d.visible !== undefined ? d.visible : true
+                            });
+                        });
+                    }
+                    
+                    // Charger les intersections X
+                    if (config.x_intercepts) {
+                        config.x_intercepts.forEach(x => {
+                            // Éviter les doublons
+                            if (!intercepts.includes(x)) {
+                                intercepts.push(x);
+                            }
+                        });
+                    }
+                    
+                    // Mettre à jour l'interface
+                    updatePointsList();
+                    updateDerivativesList();
+                    updateInterceptsList();
+                    drawPreview();
+                    
+                    alert('Configuration chargée avec succès !');
+                } catch (error) {
+                    alert('Erreur lors du chargement du fichier JSON : ' + error.message);
+                }
+            };
+            reader.readAsText(file);
+            
+            // Réinitialiser l'input pour pouvoir recharger le même fichier
+            event.target.value = '';
+        }
+        
+        function downloadPNG() {
+            const canvas = document.getElementById('canvas');
+            
+            // Créer un nouveau canvas avec fond blanc pour l'export
+            const exportCanvas = document.createElement('canvas');
+            exportCanvas.width = canvas.width;
+            exportCanvas.height = canvas.height;
+            const ctx = exportCanvas.getContext('2d');
+            
+            // Remplir le fond en blanc
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, exportCanvas.width, exportCanvas.height);
+            
+            // Copier le contenu du canvas original
+            ctx.drawImage(canvas, 0, 0);
+            
+            // Télécharger l'image
+            exportCanvas.toBlob((blob) => {
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'courbe.png';
+                a.click();
+                URL.revokeObjectURL(url);
+            }, 'image/png');
+        }
+        
+        // Ajouter des écouteurs pour mettre à jour l'aperçu automatiquement
+        document.getElementById('xmin').addEventListener('input', drawPreview);
+        document.getElementById('xmax').addEventListener('input', drawPreview);
+        document.getElementById('ymin').addEventListener('input', drawPreview);
+        document.getElementById('ymax').addEventListener('input', drawPreview);
+        document.getElementById('grid-step-x').addEventListener('input', drawPreview);
+        document.getElementById('grid-step-y').addEventListener('input', drawPreview);
         
         // Initialiser le canvas
         drawPreview();
